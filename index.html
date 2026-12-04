@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wheel of Life</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, warm, upbeat for first-year students
+   IDEA: a sticker-covered notebook page with a colour wheel
+   PICTURE: the live candy-coloured wheel
+   COLOUR+TYPE: cream paper, 8 candy colours, ink plum; Mali headings + Prompt body
+   LAYOUT: controls left, sticky wheel right, stacked on phones */
+:root{--paper:#FFF7EE;--ink:#2D1B3D;--muted:#6B5A78;--card:#FFFFFF;--line:#F1E3D3;--hot:#FF5DA2;--sun:#FFC93C}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Prompt",Tahoma,"Leelawadee UI",sans-serif;overflow-x:clip;
+ background-image:radial-gradient(circle at 8% 12%,#FFD6E8 0 90px,transparent 91px),radial-gradient(circle at 94% 30%,#D6F5E3 0 120px,transparent 121px),radial-gradient(circle at 15% 88%,#DDE8FF 0 110px,transparent 111px);background-attachment:fixed}
+header{padding:22px max(4vw,16px) 8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:1180px;margin:0 auto}
+header h1{font-family:"Mali",cursive;font-size:clamp(30px,5vw,44px);margin:0;flex:1;line-height:1.1;
+ background:linear-gradient(90deg,#FF5DA2,#FF8A3D,#FFC93C,#3CCF91,#4D96FF,#9B6BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+header .sub{font-size:15px;color:var(--muted);width:100%}
+.lang{display:flex;gap:6px;background:#fff;border-radius:999px;padding:4px;box-shadow:0 3px 0 var(--line)}
+.lang button{border:none;background:transparent;color:var(--ink);padding:8px 16px;border-radius:999px;cursor:pointer;font:inherit;font-weight:600;min-height:40px}
+.lang button.on{background:var(--ink);color:#fff}
+main{max-width:1180px;margin:0 auto;padding:12px max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:24px;padding:18px;box-shadow:0 6px 0 var(--line),0 12px 30px rgba(45,27,61,.06)}
+label{font-size:14px;color:var(--muted);display:block;margin-bottom:4px;font-weight:500}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:14px;background:#FFFCF8;color:var(--ink)}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--hot)}
+textarea{min-height:48px;resize:vertical;font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:150px}
+.rounds{display:flex;gap:8px;margin-top:12px}
+.rounds button{flex:1;min-height:46px;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:14px;cursor:pointer;font:inherit;font-weight:600}
+.rounds button.on{background:var(--ink);color:#fff}
+.area{border-radius:18px;padding:12px 14px;margin-top:10px;background:color-mix(in srgb,var(--c) 12%,#fff);border:2px solid color-mix(in srgb,var(--c) 30%,#fff)}
+.area:first-child{margin-top:0}
+.area-head{display:flex;align-items:center;gap:10px}
+.dot{width:18px;height:18px;border-radius:50%;flex:none;background:var(--c);box-shadow:0 0 0 4px #fff}
+.area-name{flex:1;font-weight:600;font-size:17px}
+.score{font-family:"Mali",cursive;font-size:22px;font-weight:700;color:var(--tc,#fff);background:var(--c);min-width:44px;height:36px;border-radius:12px;display:grid;place-items:center}
+input[type=range]{width:100%;accent-color:var(--c);height:28px}
+.area textarea{background:#fff;border-color:color-mix(in srgb,var(--c) 25%,#fff)}
+canvas{width:100%;height:auto;display:block;border-radius:18px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{min-height:46px;padding:10px 20px;border-radius:999px;border:none;background:linear-gradient(90deg,#FF5DA2,#FF8A3D);color:#fff;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 4px 0 #D9437F}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #D9437F}
+.btn.alt{background:#fff;color:var(--ink);border:2px solid var(--ink);box-shadow:none}
+button:focus-visible{outline:3px solid #4D96FF;outline-offset:2px}
+.note{font-size:14px;color:var(--muted);margin-top:10px}
+.check{display:flex;align-items:center;gap:8px;font-size:15px;margin-top:12px}
+.sticky{position:sticky;top:14px;align-self:start}
+@media(max-width:860px){.sticky{position:static;order:-1}}
+@media(prefers-reduced-motion:no-preference){.score{transition:transform .15s}.area:focus-within .score{transform:scale(1.12) rotate(-4deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title"></h1>
+  <div class="lang"><button id="bEN" onclick="setLang('en')">EN</button> <button id="bTH" onclick="setLang('th')">ไทย</button></div>
+  <div class="sub" data-t="subtitle"></div>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <div class="row">
+        <div><label data-t="name"></label><input type="text" id="inName" oninput="save();draw()"></div>
+        <div><label data-t="sid"></label><input type="text" id="inSid" oninput="save();draw()"></div>
+      </div>
+      <div class="rounds">
+        <button id="r1" onclick="setRound(1)" data-t="round1"></button>
+        <button id="r2" onclick="setRound(2)" data-t="round2"></button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px" id="areas"></div>
+  </section>
+  <section class="sticky">
+    <div class="card">
+      <canvas id="cv" width="1320" height="1300"></canvas>
+      <label class="check" id="cmpWrap"><input type="checkbox" id="cmp" onchange="draw()"> <span data-t="compare"></span></label>
+      <div class="btns">
+        <button class="btn" onclick="download()" data-t="download"></button>
+        <button class="btn alt" id="bReset" onclick="resetRound()" data-t="reset"></button>
+      </div>
+      <p class="note" data-t="note"></p>
+      <div id="out" style="display:none;margin-top:12px"><p class="note" data-t="saveHint" style="font-weight:600;color:#2D1B3D"></p><img id="outImg" alt="Wheel of Life image" style="width:100%;border:1px solid #E4DCC8;border-radius:12px"></div>
+    </div>
+  </section>
+</main>
+<script>
+const AREAS=[
+ {en:"Physical health",th:"สุขภาพกาย",c:"#FF5DA2"},
+ {en:"Mind & emotions",th:"จิตใจ/อารมณ์",c:"#9B6BFF"},
+ {en:"Study",th:"การเรียน",c:"#4D96FF"},
+ {en:"Money",th:"การเงิน",c:"#FFC93C"},
+ {en:"Family",th:"ครอบครัว",c:"#FF8A3D"},
+ {en:"Friends & social",th:"เพื่อน/สังคม",c:"#3CCF91"},
+ {en:"Use of time",th:"การใช้เวลา",c:"#2EC4D6"},
+ {en:"Helping society",th:"การช่วยเหลือสังคม",c:"#FF6B6B"}];
+const LIGHT=["#FFC93C","#2EC4D6","#3CCF91","#FF8A3D"];
+const T={
+ en:{title:"Wheel of Life",subtitle:"Life and Social Skills (0041001-2) · Worksheet 1 & 13",name:"Name",sid:"Student ID",round1:"Round 1 (Week 1)",round2:"Round 2 (Week 15)",
+  reason:"Why this score? (a real example)",compare:"Show Round 1 outline",download:"Save as image",reset:"Clear this round",
+  saveHint:"If no file was downloaded, right-click (or long-press on a phone) the image below and choose Save image.",note:"Score each area 0–10 (10 = most satisfied). Your answers stay on this device only. Save the image and submit it with your portfolio.",
+  confirm:"Click again to clear",date:"Date",avg:"Average",r:"Round"},
+ th:{title:"วงล้อชีวิต",subtitle:"รายวิชาการพัฒนาคุณภาพชีวิตและสังคม (0041001-2) · ใบงานที่ 1 และ 13",name:"ชื่อ-นามสกุล",sid:"รหัสนักศึกษา",round1:"ครั้งที่ 1 (สัปดาห์ที่ 1)",round2:"ครั้งที่ 2 (สัปดาห์ที่ 15)",
+  reason:"เหตุผลที่ให้คะแนนนี้ (ยกตัวอย่างจริง)",compare:"แสดงเส้นวงล้อครั้งที่ 1",download:"บันทึกเป็นรูปภาพ",reset:"ล้างข้อมูลครั้งนี้",
+  saveHint:"ถ้าไฟล์ไม่ถูกดาวน์โหลด ให้คลิกขวาที่รูปด้านล่าง (หรือกดค้างบนมือถือ) แล้วเลือก บันทึกรูปภาพ",note:"ให้คะแนนแต่ละด้าน 0–10 (10 = พอใจมากที่สุด) ข้อมูลเก็บไว้ในเครื่องนี้เท่านั้น บันทึกรูปแล้วแนบส่งพร้อมแฟ้มพัฒนาตนเอง",
+  confirm:"กดอีกครั้งเพื่อยืนยันการล้าง",date:"วันที่",avg:"เฉลี่ย",r:"ครั้งที่"}};
+let lang="en",round=1;
+let data={name:"",sid:"",r:{1:{s:Array(8).fill(5),w:Array(8).fill(""),d:""},2:{s:Array(8).fill(5),w:Array(8).fill(""),d:""}}};
+try{const x=JSON.parse(localStorage.getItem("wheelOfLife")||"null");if(x&&x.r)data=x;const l=localStorage.getItem("wheelLang");if(l)lang=l;}catch(e){}
+function save(){data.name=inName.value;data.sid=inSid.value;try{localStorage.setItem("wheelOfLife",JSON.stringify(data));}catch(e){}}
+function t(k){return T[lang][k]}
+function setLang(l){lang=l;try{localStorage.setItem("wheelLang",l)}catch(e){}document.documentElement.lang=l;
+ document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));bEN.className=l=="en"?"on":"";bTH.className=l=="th"?"on":"";
+ document.title=t("title");buildAreas();draw();}
+function setRound(r){round=r;r1.className=r==1?"on":"";r2.className=r==2?"on":"";cmpWrap.style.display=r==2?"flex":"none";buildAreas();draw();}
+function buildAreas(){const R=data.r[round];areas.innerHTML="";
+ AREAS.forEach((a,i)=>{const d=document.createElement("div");d.className="area";d.style.setProperty("--c",a.c);d.style.setProperty("--tc",LIGHT.includes(a.c)?"#2D1B3D":"#fff");
+  d.innerHTML=`<div class="area-head"><span class="dot"></span><span class="area-name">${a[lang]}</span><span class="score" id="v${i}">${R.s[i]}</span></div>
+  <input type="range" min="0" max="10" step="1" value="${R.s[i]}" aria-label="${a[lang]}" oninput="setS(${i},this.value)">
+  <textarea placeholder="${t("reason")}" oninput="setW(${i},this.value)"></textarea>`;
+  d.querySelector("textarea").value=R.w[i];areas.appendChild(d);});}
+function stamp(){data.r[round].d=new Date().toLocaleDateString(lang=="th"?"th-TH":"en-GB")}
+function setS(i,v){data.r[round].s[i]=+v;document.getElementById("v"+i).textContent=v;stamp();save();draw();}
+function setW(i,v){data.r[round].w[i]=v;stamp();save();}
+let armed=0;function resetRound(){const b=document.getElementById("bReset");if(!armed){armed=1;b.textContent=t("confirm");setTimeout(()=>{armed=0;b.textContent=t("reset")},4000);return;}armed=0;b.textContent=t("reset");data.r[round]={s:Array(8).fill(5),w:Array(8).fill(""),d:""};save();buildAreas();draw();}
+function draw(){const c=cv,x=c.getContext("2d"),W=c.width,H=c.height,cx=W/2,cy=640,R=400,R0=data.r[round];
+ x.fillStyle="#FFFCF8";x.fillRect(0,0,W,H);
+ const F='Prompt,Tahoma,"Leelawadee UI",sans-serif',FH='Mali,Prompt,Tahoma,sans-serif';
+ x.fillStyle="#2D1B3D";x.textAlign="center";x.font=`bold 50px ${FH}`;x.fillText(t("title")+" · "+t("r")+" "+round,cx,70);
+ x.font=`28px ${F}`;x.fillStyle="#6B5A78";
+ const who=[data.name,data.sid].filter(Boolean).join(" · ");x.fillText(who||" ",cx,115);
+ const step=Math.PI*2/8,start=-Math.PI/2;
+ AREAS.forEach((a,i)=>{const s=R0.s[i];if(s<=0)return;x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,R*s/10,start+i*step,start+(i+1)*step);x.closePath();
+  x.fillStyle=a.c;x.globalAlpha=.92;x.fill();x.globalAlpha=1;});
+ x.strokeStyle="rgba(45,27,61,.15)";x.lineWidth=1.5;for(let k=1;k<=10;k++){x.beginPath();x.arc(cx,cy,R*k/10,0,Math.PI*2);x.stroke();}
+ x.strokeStyle="#FFFFFF";x.lineWidth=5;for(let i=0;i<8;i++){const a=start+i*step;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+R*Math.cos(a),cy+R*Math.sin(a));x.stroke();}
+ x.strokeStyle="#2D1B3D";x.lineWidth=4;x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.stroke();
+ if(round==2&&cmp.checked){const P=data.r[1].s;x.strokeStyle="#2D1B3D";x.lineWidth=5;x.setLineDash([14,10]);x.beginPath();
+  P.forEach((s,i)=>{const r=R*s/10;x.arc(cx,cy,Math.max(r,.01),start+i*step,start+(i+1)*step);});x.closePath();x.stroke();x.setLineDash([]);}
+ x.fillStyle="#999";x.font=`20px ${F}`;x.textAlign="left";for(let k=2;k<=10;k+=2)x.fillText(k,cx+6,cy-R*k/10+20);
+ x.font=`bold 30px ${F}`;x.textAlign="center";AREAS.forEach((a,i)=>{const m=start+(i+.5)*step,lx=cx+(R+140)*Math.cos(m),ly=cy+(R+80)*Math.sin(m);
+  x.fillStyle="#2D1B3D";x.fillText(a[lang],lx,ly);x.beginPath();x.arc(lx,ly+30,26,0,Math.PI*2);x.fillStyle=a.c;x.fill();x.fillStyle=LIGHT.includes(a.c)?"#2D1B3D":"#fff";x.font=`bold 32px ${FH}`;x.textBaseline="middle";x.fillText(String(R0.s[i]),lx,ly+32);x.textBaseline="alphabetic";x.font=`bold 30px ${F}`;});
+ const avg=(R0.s.reduce((p,q)=>p+q,0)/8).toFixed(1);x.textAlign="center";x.font=`28px ${F}`;x.fillStyle="#6B5A78";
+ x.fillText(`${t("avg")} ${avg} / 10${R0.d?"  ·  "+t("date")+" "+R0.d:""}`,cx,1250);}
+function download(){draw();const u=cv.toDataURL("image/png");outImg.src=u;out.style.display="block";
+ try{const a=document.createElement("a");a.download=`wheel-of-life-round${round}${data.sid?"-"+data.sid:""}.png`;a.href=u;document.body.appendChild(a);a.click();a.remove();}catch(e){}
+ out.scrollIntoView({behavior:"smooth",block:"nearest"});}
+try{document.fonts&&document.fonts.ready.then(()=>draw())}catch(e){}
+inName.value=data.name||"";inSid.value=data.sid||"";setLang(lang);setRound(1);
+</script>
+</body>
+</html>
